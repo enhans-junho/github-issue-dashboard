@@ -224,6 +224,15 @@ details.tbl th:first-child,details.tbl td:first-child{text-align:left}
   .bn-head,.rb-head{position:sticky;top:0;background:var(--surface);z-index:1}
   .bn-row,.rb-row{padding:3px 4px}
   .foot{flex:none;margin-top:4px}
+  .grid.fit .ph>div:first-child{min-width:0;flex:1}
+  .grid.fit .ph .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #listPanel .filters{gap:6px}
+  #listPanel .filters .btn{min-height:28px;padding:3px 9px;font-size:12px}
+  #listPanel .filters input[type=search]{min-height:28px;min-width:120px;padding:3px 8px}
+  #listPanel table.issues th:nth-child(5),#listPanel table.issues td:nth-child(5),
+  #listPanel table.issues th:nth-child(6),#listPanel table.issues td:nth-child(6),
+  #listPanel table.issues th:nth-child(7),#listPanel table.issues td:nth-child(7){display:none}
+  #listPanel table.issues td{padding:6px 8px}
 }
 
 /* columns (age) */
