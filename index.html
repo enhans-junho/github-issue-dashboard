@@ -356,7 +356,7 @@ td.nowrap{white-space:nowrap;color:var(--ink-2);font-variant-numeric:tabular-num
 
     <div class="panel span-12" id="rbPanel">
       <div class="ph">
-        <div><h3>지금 누구 차례인가 · 역할별 병목</h3><div class="sub" id="rbSub" title="차례 판정 순서: ① on-hold 라벨 → 보류 ② customer-question(회신 전) 또는 PM이 올린 question → 발주처 ③ 마지막 댓글(댓글이 없으면 본문)에서 @로 지목된 사람 ④ 제목이 결정·확인·승인 요청이고 PM 결정 댓글이 없으면 PM ⑤ 그 밖에는 담당자. 대기일은 마지막 댓글(없으면 생성) 이후 경과일.">열린 이슈마다 다음 행동을 해야 할 사람(공)을 정해, 기다린 날수로 쌓음 · 오른쪽은 그 사람이 맡은 역할별 열린 이슈 수 · 행을 누르면 아래 표 필터 ⓘ</div></div>
+        <div><h3>지금 누구 차례인가 · 역할별 병목</h3><div class="sub" id="rbSub" title="차례 판정 순서: ① on-hold 라벨 → 보류 ② customer-question(회신 전) 또는 PM이 올린 question → 발주처 ③ 마지막 댓글(댓글이 없으면 본문)에서 @로 지목된 사람 ④ 제목이 결정·확인·승인 요청이고 PM 결정 댓글이 없으며 마지막 댓글도 PM이 아니면 PM ⑤ 그 밖에는 담당자. 대기일은 마지막 댓글(없으면 생성) 이후 경과일.">열린 이슈마다 다음 행동을 해야 할 사람(공)을 정해, 기다린 날수로 쌓음 · 오른쪽은 그 사람이 맡은 역할별 열린 이슈 수 · 행을 누르면 아래 표 필터 ⓘ</div></div>
         <div class="bn-legend"><span><i style="background:var(--seq1)"></i>1일 미만</span><span><i style="background:var(--seq3)"></i>1–3일</span><span><i style="background:var(--serious)"></i>3–7일</span><span><i style="background:var(--critical)"></i>7일+ 대기</span></div>
       </div>
       <div id="rbSummary" class="bn-sum"></div>
@@ -669,7 +669,7 @@ function ballFor(i){
   if(pm && i.user===pm && L.includes('question') && !(th&&th.m&&th.m.length)) return {who:['__customer'],why:'PM이 올린 고객 확인 질문(question)'};
   const m=((th?th.m:i.bm)||[]).filter(x=>_known.has(x));
   if(m.length) return {who:m,why:`마지막 ${th&&th.n?'댓글':'본문'}(${th?th.by:i.user})에서 @지목`};
-  if(pm && i.user!==pm && DECISION_RE.test(i.title) && !(th&&th.d)) return {who:[pm],why:'결정·확인 요청 · PM 결정 댓글 없음'};
+  if(pm && i.user!==pm && DECISION_RE.test(i.title) && !(th&&th.d) && !(th&&th.by===pm)) return {who:[pm],why:'결정·확인 요청 · PM 결정 댓글 없음'};
   if(i.assignees.length) return {who:i.assignees,why:'지목·결정 대기 없음 → 담당자'};
   return {who:['__none'],why:'미배정'};
 }
