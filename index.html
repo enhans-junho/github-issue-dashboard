@@ -177,6 +177,23 @@ details.tbl th:first-child,details.tbl td:first-child{text-align:left}
 @media (max-width:900px){.bn-head,.bn-row{grid-template-columns:minmax(90px,130px) 1fr 48px 44px 60px 52px}
   .bn-head span:nth-child(n+6):not(:last-child),.bn-row>.num:nth-child(n+6){display:none}}
 
+/* role bottleneck */
+.rb-head,.rb-row{display:grid;grid-template-columns:minmax(120px,170px) minmax(150px,1fr) 56px 64px 92px repeat(4,52px);gap:8px;align-items:center}
+.rb-head{font-size:11.5px;color:var(--muted);padding:0 4px 6px;border-bottom:1px solid var(--grid)}
+.rb-head span{text-align:right}.rb-head span:nth-child(-n+2){text-align:left}
+.rb-head .grp{text-align:center;grid-column:span 4;border-bottom:1px solid var(--grid);padding-bottom:2px}
+.rb-row{font-size:12.5px;padding:5px 4px;border-radius:6px;cursor:pointer;border-bottom:1px solid var(--grid)}
+.rb-row:hover{background:var(--surface-2)}
+.rb-row.on{background:var(--hl)}
+.rb-row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.rb-row .n small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.rb-row .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.rb-row .num b{color:var(--ink);font-weight:600}
+.rb-row .heat{text-align:center;font-variant-numeric:tabular-nums;border-radius:5px;padding:3px 0;color:var(--ink)}
+.ball{display:inline-block;margin-left:6px;font-size:11px;padding:0 7px;border-radius:999px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border);color:var(--ink-2);white-space:nowrap}
+@media (max-width:900px){.rb-head,.rb-row{grid-template-columns:minmax(90px,130px) 1fr 44px 56px}
+  .rb-head>span:nth-child(n+5),.rb-row>*:nth-child(n+5){display:none}}
+
 /* columns (age) */
 .cols{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:16px}
 .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer;border-radius:6px}
@@ -337,6 +354,15 @@ td.nowrap{white-space:nowrap;color:var(--ink-2);font-variant-numeric:tabular-num
       <div id="bnChart"></div>
     </div>
 
+    <div class="panel span-12" id="rbPanel">
+      <div class="ph">
+        <div><h3>지금 누구 차례인가 · 역할별 병목</h3><div class="sub" id="rbSub" title="차례 판정 순서: ① on-hold 라벨 → 보류 ② customer-question(회신 전) 또는 PM이 올린 question → 발주처 ③ 마지막 댓글(댓글이 없으면 본문)에서 @로 지목된 사람 ④ 제목이 결정·확인·승인 요청이고 PM 결정 댓글이 없으면 PM ⑤ 그 밖에는 담당자. 대기일은 마지막 댓글(없으면 생성) 이후 경과일.">열린 이슈마다 다음 행동을 해야 할 사람(공)을 정해, 기다린 날수로 쌓음 · 오른쪽은 그 사람이 맡은 역할별 열린 이슈 수 · 행을 누르면 아래 표 필터 ⓘ</div></div>
+        <div class="bn-legend"><span><i style="background:var(--seq1)"></i>1일 미만</span><span><i style="background:var(--seq3)"></i>1–3일</span><span><i style="background:var(--serious)"></i>3–7일</span><span><i style="background:var(--critical)"></i>7일+ 대기</span></div>
+      </div>
+      <div id="rbSummary" class="bn-sum"></div>
+      <div id="rbChart"></div>
+    </div>
+
     <div class="panel span-8">
       <div class="ph">
         <div><h3>일별 생성·종료</h3><div class="sub">KST 기준 일자</div></div>
@@ -369,6 +395,7 @@ td.nowrap{white-space:nowrap;color:var(--ink-2);font-variant-numeric:tabular-num
         <details class="filter" name="issue-filter" data-filter="label"><summary class="btn">라벨</summary><div class="choices" role="group" aria-label="라벨"></div></details>
         <details class="filter" name="issue-filter" data-filter="assignee"><summary class="btn">담당자</summary><div class="choices" role="group" aria-label="담당자"></div></details>
         <details class="filter" name="issue-filter" data-filter="milestone"><summary class="btn">마일스톤</summary><div class="choices" role="group" aria-label="마일스톤"></div></details>
+        <details class="filter" name="issue-filter" data-filter="ball"><summary class="btn">지금 차례</summary><div class="choices" role="group" aria-label="지금 차례"></div></details>
         <details class="filter" name="issue-filter" data-filter="age"><summary class="btn">경과일</summary><div class="choices" role="group" aria-label="경과일"></div></details>
         <input type="search" id="flQ" placeholder="제목·번호·작성자 검색">
         <button class="btn" id="flReset">초기화</button>
@@ -463,7 +490,7 @@ function median(a){ if(!a.length) return null; const s=[...a].sort((x,y)=>x-y); 
 const S = {
   cfg: Object.assign({}, DEFAULT, lsGet('ghmon.cfg', {})),
   token: '',
-  issues: new Map(), etag: new Map(), events: new Map(), comments: new Map(),
+  issues: new Map(), etag: new Map(), events: new Map(), comments: new Map(), threads: new Map(),
   lastSince: null, lastFull: 0, lastSync: 0, rate: null, truncated:false,
   changed: new Map(), unseen: 0, freshFeed: new Set(),
   timer: null, nextAt: 0, busy: false, errors: 0, initialized: false, quietNext: false,
@@ -527,7 +554,8 @@ function slim(it){
     user:it.user?.login||'', labels:(it.labels||[]).map(l=>typeof l==='string'?{name:l,color:'888888'}:{name:l.name,color:l.color||'888888'}),
     assignees:(it.assignees||[]).map(a=>a.login).sort(),
     milestone: it.milestone ? {title:it.milestone.title, due_on:it.milestone.due_on, state:it.milestone.state} : null,
-    comments:it.comments||0, created_at:it.created_at, updated_at:it.updated_at, closed_at:it.closed_at
+    comments:it.comments||0, created_at:it.created_at, updated_at:it.updated_at, closed_at:it.closed_at,
+    bm: mentionsIn(it.body, it.user?.login||'')
   };
 }
 function diffIssue(prev,cur){
@@ -595,6 +623,58 @@ async function syncEvents(){
   }
   trimMap(S.events,300);
 }
+/* ---- 이슈별 댓글 흐름(차례 판정용): 바뀐 열린 이슈만 다시 읽음 ---- */
+const BALL_PM = {'enhans-main-org/agentos-fde-ksqa-platform':'enhans-junho'};
+const pmLogin = () => BALL_PM[repoKey().toLowerCase()]||null;
+const DECISION_RE = /결정\s*요청|결정\s*필요|확인\s*요청|승인\s*요청/;
+function mentionsIn(text,by){
+  const t=String(text||'').replace(/```[\s\S]*?```/g,' ').replace(/`[^`\n]*`/g,' ').split('\n').filter(l=>!/^\s*>/.test(l)).join('\n');
+  return [...new Set([...t.matchAll(/(^|[^\w@.\/])@([A-Za-z0-9][A-Za-z0-9-]{0,38})/g)].map(x=>x[2]))].filter(x=>x!==by).slice(0,8);
+}
+async function syncThreads(){
+  const {owner,repo}=S.cfg, pm=pmLogin();
+  const open=openIssues();
+  const openSet=new Set(open.map(i=>i.number));
+  for(const k of [...S.threads.keys()]) if(!openSet.has(k)) S.threads.delete(k);
+  const todo=open.filter(i=>S.threads.get(i.number)?.u!==i.updated_at);
+  let done=0;
+  const work=async i=>{
+    try{
+      let cs=[], url=`/repos/${owner}/${repo}/issues/${i.number}/comments?per_page=100`, pages=0;
+      while(url && pages<5){ const {data,res}=await gh(url,{conditional:false}); cs=cs.concat(data); url=nextLink(res); pages++; }
+      cs=cs.filter(c=>!/\[bot\]$/.test(c.user?.login||''));
+      const last=cs[cs.length-1];
+      S.threads.set(i.number,{u:i.updated_at, n:cs.length,
+        by:last?last.user.login:i.user, t:last?last.created_at:i.created_at,
+        m:last?mentionsIn(last.body,last.user.login):(i.bm||[]),
+        p:[...new Set(cs.map(c=>c.user.login))],
+        d:!!pm && cs.some(c=>c.user.login===pm && /PM\s*결정/.test(c.body||''))});
+    }catch(e){ if(e.kind==='rate'||e.kind==='auth') throw e; }
+    done++; if(todo.length>5) setStatus('sync',`댓글 흐름 읽는 중… ${done}/${todo.length}`);
+  };
+  for(let k=0;k<todo.length;k+=6) await Promise.all(todo.slice(k,k+6).map(work));
+}
+function knownPeople(){
+  const s=new Set();
+  for(const i of S.issues.values()){ if(i.user) s.add(i.user); i.assignees.forEach(a=>s.add(a)); }
+  for(const t of S.threads.values()) (t.p||[]).forEach(p=>s.add(p));
+  return s;
+}
+let _known=null, _knownAt=0;
+function ballFor(i){
+  if(!_known || Date.now()-_knownAt>2000){ _known=knownPeople(); _knownAt=Date.now(); }
+  const L=i.labels.map(l=>l.name), th=S.threads.get(i.number), pm=pmLogin();
+  if(L.includes('on-hold')) return {who:['__hold'],why:'on-hold 라벨'};
+  if(L.includes('customer-question') && !L.includes('customer-answered')) return {who:['__customer'],why:'고객 회신 대기(customer-question)'};
+  if(pm && i.user===pm && L.includes('question') && !(th&&th.m&&th.m.length)) return {who:['__customer'],why:'PM이 올린 고객 확인 질문(question)'};
+  const m=((th?th.m:i.bm)||[]).filter(x=>_known.has(x));
+  if(m.length) return {who:m,why:`마지막 ${th&&th.n?'댓글':'본문'}(${th?th.by:i.user})에서 @지목`};
+  if(pm && i.user!==pm && DECISION_RE.test(i.title) && !(th&&th.d)) return {who:[pm],why:'결정·확인 요청 · PM 결정 댓글 없음'};
+  if(i.assignees.length) return {who:i.assignees,why:'지목·결정 대기 없음 → 담당자'};
+  return {who:['__none'],why:'미배정'};
+}
+const actorName=k=>({__customer:'발주처(고객)',__hold:'보류(선행 조건)',__none:'(미배정)'})[k]||k;
+
 async function syncComments(){
   const {owner,repo}=S.cfg;
   const r=await gh(`/repos/${owner}/${repo}/issues/comments?sort=created&direction=desc&per_page=40`);
@@ -638,7 +718,7 @@ async function tick(){
   try{
     const needFull = !S.initialized || !S.lastSince || (Date.now()-S.lastFull)>FULL_RESYNC_MS;
     if (needFull) await fullSync(notes); else await incSync(notes);
-    await syncEvents(); await syncComments();
+    await syncEvents(); await syncComments(); await syncThreads();
     const wasInit=S.initialized;
     S.initialized=true; S.lastSync=Date.now(); S.errors=0;
     hideBanner();
@@ -710,7 +790,7 @@ document.addEventListener('visibilitychange',()=>{
 /* ================= 캐시 ================= */
 function saveCache(){
   const ok=lsSet('ghmon.cache.'+repoKey(),{issues:[...S.issues.values()],lastSince:S.lastSince,lastFull:S.lastFull,
-    events:[...S.events.values()].slice(0,150),comments:[...S.comments.values()].slice(0,100),savedAt:Date.now()});
+    events:[...S.events.values()].slice(0,150),comments:[...S.comments.values()].slice(0,100),threads:[...S.threads.entries()],savedAt:Date.now()});
   if (!ok) lsDel('ghmon.cache.'+repoKey());
 }
 function loadCache(){
@@ -718,7 +798,9 @@ function loadCache(){
   // GitHub 라벨 이름 변경은 모든 이슈의 갱신 시각에 반영되지 않는다.
   if(repoKey().toLowerCase()==='enhans-main-org/agentos-fde-ksqa-platform' &&
      c.issues.some(issue=>issue.labels.some(l=>['단위 테스트 결함','통합테스트 결함'].includes(l.name)))) return false;
+  if(c.issues.some(i=>!('bm' in i))) return false;  // 차례 판정용 본문 지목(bm) 추가 전 캐시
   S.issues=new Map(c.issues.map(i=>[i.number,i])); S.lastSince=c.lastSince; S.lastFull=c.lastFull||0;
+  S.threads=new Map(c.threads||[]);
   S.events=new Map((c.events||[]).map(e=>[+String(e.id).slice(1),e])); S.comments=new Map((c.comments||[]).map(e=>[+String(e.id).slice(1),e]));
   S.initialized=true; S.quietNext=true; S.lastSync=c.savedAt||0;
   return true;
@@ -737,7 +819,7 @@ function daysBack(n){
 
 /* ================= 렌더 ================= */
 function render(){
-  renderHeader(); renderKpis(); renderBottleneck(); renderTrend(); renderBacklog(); renderAge(); renderLabels(); renderMilestones();
+  renderHeader(); renderKpis(); renderBottleneck(); renderRoles(); renderTrend(); renderBacklog(); renderAge(); renderLabels(); renderMilestones();
   renderFilterOptions(); renderTable(); renderFeed(); renderFoot();
 }
 function renderHeader(){
@@ -841,6 +923,51 @@ function renderBottleneck(){
         <div class="num">${r.in7}→${r.out7}</div>
         <div class="num">${r.med==null?'—':r.med.toFixed(1)+'일'}</div>
         <span class="bn-tag" style="background:color-mix(in srgb,var(${tc}) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(${tc}) 55%,transparent)">${tt}</span>
+      </div>`; }).join('');
+}
+
+/* ---- 역할별 병목: 지금 누구 차례인가 ---- */
+const WAIT_BINS=[{t:'1일 미만',lo:0,hi:1,c:'--seq1'},{t:'1–3일',lo:1,hi:3,c:'--seq3'},{t:'3–7일',lo:3,hi:7,c:'--serious'},{t:'7일+',lo:7,hi:1e9,c:'--critical'}];
+function renderRoles(){
+  const host=$('#rbChart'), sum=$('#rbSummary'); if(!host) return;
+  const open=openIssues(), now=Date.now(), pm=pmLogin();
+  if(!open.length){ host.innerHTML='<div class="empty">열린 이슈가 없습니다</div>'; sum.innerHTML=''; return; }
+  const A=new Map(); const get=k=>{ if(!A.has(k)) A.set(k,{key:k,ball:[],reg:0,own:0,talk:0,dec:0}); return A.get(k); };
+  let analysed=0;
+  for(const i of open){
+    const th=S.threads.get(i.number); if(th) analysed++;
+    const wait=(now-new Date(th?th.t:i.updated_at))/DAY, b=ballFor(i);
+    for(const w of b.who) get(w).ball.push({i,wait,why:b.why});
+    if(i.user) get(i.user).reg++;
+    i.assignees.forEach(a=>get(a).own++);
+    for(const p of (th?.p||[])) if(p!==i.user && !i.assignees.includes(p)) get(p).talk++;
+    if(b.who.includes('__customer')) get('__customer').dec++;
+    else if(pm && DECISION_RE.test(i.title)) get(pm).dec++;
+  }
+  const rows=[...A.values()].map(r=>({...r,sumW:r.ball.reduce((s,x)=>s+x.wait,0),maxB:r.ball.reduce((m,x)=>!m||x.wait>m.wait?x:m,null)}))
+    .filter(r=>r.ball.length||r.reg||r.own||r.talk||r.dec).sort((a,b)=>b.sumW-a.sumW||b.ball.length-a.ball.length);
+  const maxBall=Math.max(1,...rows.map(r=>r.ball.length));
+  const cmax={reg:Math.max(1,...rows.map(r=>r.reg)),own:Math.max(1,...rows.map(r=>r.own)),talk:Math.max(1,...rows.map(r=>r.talk)),dec:Math.max(1,...rows.map(r=>r.dec))};
+  const heat=(v,k,tip)=>`<div class="heat" style="background:color-mix(in srgb,var(--s1) ${v?Math.round(8+50*v/cmax[k]):0}%,transparent)" data-tip="${esc(tip)}">${v||'·'}</div>`;
+  const top=rows.filter(r=>r.ball.length).slice(0,3);
+  sum.innerHTML=(analysed<open.length?`<span style="color:var(--muted)">댓글 흐름 ${analysed}/${open.length}건 분석(나머지는 담당자 기준) · </span>`:'')+
+    '공이 가장 오래 머문 곳: '+top.map(r=>`<b>${esc(actorName(r.key))}</b>(차례 ${r.ball.length}건 · 대기 합계 ${r.sumW.toFixed(1)}일${r.maxB?` · 최장 #${r.maxB.i.number} ${r.maxB.wait.toFixed(1)}일`:''})`).join(', ');
+  host.innerHTML=`<div class="rb-head"><span>사람 · 주체</span><span>차례인 이슈(기다린 날수)</span><span>차례</span><span>대기 합계</span><span>최장 대기</span><span>등록</span><span>담당</span><span>협의</span><span>결정</span></div>`+
+    rows.map(r=>{
+      const segs=WAIT_BINS.map(b=>{ const xs=r.ball.filter(x=>x.wait>=b.lo&&x.wait<b.hi); if(!xs.length) return '';
+        const list=xs.sort((a,c)=>c.wait-a.wait).slice(0,6).map(x=>`#${x.i.number} ${x.wait.toFixed(1)}일`).join(', ');
+        return `<i style="width:${(xs.length/maxBall*100).toFixed(2)}%;background:var(${b.c})" data-tip="${esc(actorName(r.key))} · ${b.t} 대기 ${xs.length}건: ${esc(list)}${xs.length>6?' …':''}"></i>`; }).join('');
+      const sub=r.key==='__customer'?'customer-question · PM 질문':r.key==='__hold'?'on-hold 라벨':r.key===pm?'PM · 결정권자':'';
+      return `<div class="rb-row${S.f.ball.includes(r.key)?' on':''}" data-fk="ball" data-fv="${esc(r.key)}" tabindex="0" role="button">
+        <div class="n">${esc(actorName(r.key))}${sub?`<small>${esc(sub)}</small>`:''}</div>
+        <div class="bn-track">${segs||'<span style="font-size:11px;color:var(--muted)">차례인 이슈 없음</span>'}</div>
+        <div class="num"><b>${r.ball.length||'—'}</b></div>
+        <div class="num" style="${r.sumW>=10?'color:var(--critical);font-weight:600':''}">${r.ball.length?r.sumW.toFixed(1)+'일':'—'}</div>
+        <div class="num">${r.maxB?`#${r.maxB.i.number} · ${r.maxB.wait.toFixed(1)}일`:'—'}</div>
+        ${heat(r.reg,'reg',`${actorName(r.key)} · 등록한 열린 이슈 ${r.reg}건`)}
+        ${heat(r.own,'own',`${actorName(r.key)} · 담당 ${r.own}건`)}
+        ${heat(r.talk,'talk',`${actorName(r.key)} · 등록·담당이 아닌데 댓글로 협의 중 ${r.talk}건`)}
+        ${heat(r.dec,'dec',`${actorName(r.key)} · 결정해야 할 열린 이슈 ${r.dec}건(결정·확인 요청 제목 / 고객 질문)`)}
       </div>`; }).join('');
 }
 
@@ -954,7 +1081,7 @@ function renderMilestones(){
 
 /* ---- 표 ---- */
 function defaultFilters(){
-  return {state:['open'], label:[], assignee:[], milestone:[], age:[], q:''};
+  return {state:['open'], label:[], assignee:[], milestone:[], age:[], ball:[], q:''};
 }
 function renderFilterOptions(){
   const labels=new Set(S.f.label), people=new Set(S.f.assignee), milestones=new Set(S.f.milestone);
@@ -971,6 +1098,7 @@ function renderFilterOptions(){
     label:options(labels,'라벨 없음'),
     assignee:options(people,'미배정'),
     milestone:options(milestones,'마일스톤 없음'),
+    ball:[...new Set(openIssues().flatMap(i=>ballFor(i).who))].sort().map(k=>[k,actorName(k)]),
     age:[['stale','7일+ 미갱신'],['today','오늘 생성'],['closed7','최근 7일 종료'],...AGE_BINS.map(b=>[b.k,'경과 '+b.t])]
   };
   for(const filter of document.querySelectorAll('.filter')){
@@ -1000,6 +1128,7 @@ function filtered(){
     if(f.assignee.length && !f.assignee.some(a=>a==='__none'?!i.assignees.length:i.assignees.includes(a))) return false;
     if(f.milestone.length && !f.milestone.includes(i.milestone?.title||'__none')) return false;
     if(f.age.length && !f.age.some(age=>matchesAge(i,age,now,today))) return false;
+    if(f.ball.length && !(i.state==='open' && ballFor(i).who.some(w=>f.ball.includes(w)))) return false;
     if (q){ const hay=(`#${i.number} ${i.title} ${i.user} ${i.assignees.join(' ')} ${i.labels.map(l=>l.name).join(' ')}`).toLowerCase(); if(!hay.includes(q)) return false; }
     return true;
   });
@@ -1027,7 +1156,7 @@ function renderTable(){
     const labels = i.labels.length? `<span class="labels">${i.labels.map(l=>`<span class="chip" style="background:#${esc(l.color)};color:${textOn(l.color)}">${esc(l.name)}</span>`).join('')}</span>`:'';
     return `<tr class="${ch?'chg':''}">
       <td class="num">#${i.number}</td>
-      <td class="ttl"><a href="${esc(i.html_url)}" target="_blank" rel="noopener">${esc(i.title)}</a>${pill}${labels}<div class="sub" style="font-size:11.5px;color:var(--muted)">${esc(i.user)} 작성</div></td>
+      <td class="ttl"><a href="${esc(i.html_url)}" target="_blank" rel="noopener">${esc(i.title)}</a>${pill}${labels}<div class="sub" style="font-size:11.5px;color:var(--muted)">${esc(i.user)} 작성${i.state==='open'?(()=>{const b=ballFor(i);return `<span class="ball" title="${esc(b.why)}">차례 · ${esc(b.who.map(actorName).join(', '))}</span>`;})():''}</div></td>
       <td>${st}</td>
       <td class="nowrap">${i.assignees.length?esc(i.assignees.join(', ')):'<span style="color:var(--muted)">—</span>'}</td>
       <td class="nowrap">${i.milestone?esc(i.milestone.title):'<span style="color:var(--muted)">—</span>'}</td>
@@ -1122,7 +1251,7 @@ $('#forgetBtn').onclick=()=>{
   lsDel('ghmon.cache.'+repoKey()); S.token=''; $('#fToken').value=''; resetData(); render();
   showBanner('info','토큰과 캐시를 이 브라우저에서 삭제했습니다.');
 };
-function resetData(){ S.issues=new Map(); S.events=new Map(); S.comments=new Map(); S.etag.clear(); S.lastSince=null; S.lastFull=0; S.initialized=false; S.changed.clear(); S.freshFeed.clear(); S.lastSync=0; }
+function resetData(){ S.issues=new Map(); S.events=new Map(); S.comments=new Map(); S.threads=new Map(); S.etag.clear(); S.lastSince=null; S.lastFull=0; S.initialized=false; S.changed.clear(); S.freshFeed.clear(); S.lastSync=0; }
 
 function showBanner(kind,html){ const b=$('#banner'); b.className='banner show '+kind; $('#bannerIc').textContent=kind==='info'?'i':'!'; $('#bannerText').innerHTML=html; }
 function hideBanner(){ $('#banner').className='banner'; }
@@ -1137,7 +1266,7 @@ $('#themeBtn').onclick=()=>{
 };
 (()=>{ const t=lsGet('ghmon.theme',null); if(t) document.documentElement.dataset.theme=t; })();
 $('#rangeSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; S.range=+b.dataset.d; document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.toggle('on',x===b)); renderTrend(); renderBacklog(); };
-const setF=(k,v)=>{ S.f[k]=v; S.shown=100; renderFilterOptions(); renderTable(); renderLabels(); renderBottleneck(); };
+const setF=(k,v)=>{ S.f[k]=v; S.shown=100; renderFilterOptions(); renderTable(); renderLabels(); renderBottleneck(); renderRoles(); };
 function toggleFilter(key,value){
   const selected=S.f[key];
   let next=selected.includes(value)?selected.filter(v=>v!==value):[...selected,value];
