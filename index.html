@@ -235,6 +235,15 @@ details.tbl th:first-child,details.tbl td:first-child{text-align:left}
   #listPanel table.issues td{padding:6px 8px}
 }
 
+/* 목록 표: 긴 제목 · 담당자 줄바꿈(가로 넘침 방지) */
+table.issues td.ttl{overflow-wrap:anywhere}
+table.issues td.ttl .ball{white-space:normal}
+table.issues td:nth-child(4){white-space:normal;overflow-wrap:anywhere;min-width:90px}
+@media (max-width:700px){
+  table.issues{table-layout:fixed}
+  table.issues th:first-child{width:46px}
+  table.issues th:last-child{width:62px}
+}
 /* ===== 반응형: 노트북(1100–1439) · 태블릿(701–1099) · 휴대폰(≤700) ===== */
 .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
 .seg::-webkit-scrollbar{display:none}
