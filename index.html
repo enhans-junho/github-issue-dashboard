@@ -194,6 +194,38 @@ details.tbl th:first-child,details.tbl td:first-child{text-align:left}
 @media (max-width:900px){.rb-head,.rb-row{grid-template-columns:minmax(90px,130px) 1fr 44px 56px}
   .rb-head>span:nth-child(n+5),.rb-row>*:nth-child(n+5){display:none}}
 
+/* ===== 화면 맞춤(페이지 스크롤 없음) — 넓고 높은 화면에서만 ===== */
+.tabc[hidden]{display:none}
+@media (min-width:1100px) and (min-height:640px){
+  html,body{height:100%;overflow:hidden}
+  .wrap{height:100vh;display:flex;flex-direction:column;max-width:none;padding:10px 16px 6px}
+  .top{position:static;padding:8px 14px;flex:none}
+  .brand h1{font-size:18px}
+  .banner,.setup{flex:none}
+  .setup.show{max-height:60vh;overflow:auto}
+  .kpis{flex:none;margin-top:8px;gap:8px}
+  .kpi{padding:7px 14px;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
+  .kpi .v{font-size:22px;margin-top:0}
+  .kpi .s{margin-top:0}
+  .grid.fit{flex:1;min-height:0;margin-top:8px;gap:8px;grid-template-rows:minmax(0,44fr) minmax(0,56fr)}
+  .grid.fit>.panel{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:10px 14px}
+  .grid.fit>.panel>.ph{flex:none;margin-bottom:6px}
+  .grid.fit .pbody{flex:1;min-height:0;overflow:auto}
+  .grid.fit .fit-6{grid-column:span 6}
+  .grid.fit .fit-7{grid-column:span 7}
+  .grid.fit .fit-5{grid-column:span 5}
+  #listPanel .filters{flex:none;margin-bottom:6px}
+  #listPanel .tw{flex:1;min-height:0;max-height:none}
+  #listPanel .more{flex:none;margin-top:6px}
+  .feed{max-height:none;overflow:visible}
+  .bn-sum{margin:0 0 6px}
+  .bn-head,.bn-row{grid-template-columns:minmax(90px,140px) minmax(90px,1fr) 46px 40px 58px 66px 54px 50px;gap:6px}
+  .rb-head,.rb-row{grid-template-columns:minmax(90px,140px) minmax(90px,1fr) 40px 56px 92px repeat(4,40px);gap:6px}
+  .bn-head,.rb-head{position:sticky;top:0;background:var(--surface);z-index:1}
+  .bn-row,.rb-row{padding:3px 4px}
+  .foot{flex:none;margin-top:4px}
+}
+
 /* columns (age) */
 .cols{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:16px}
 .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer;border-radius:6px}
@@ -344,51 +376,26 @@ td.nowrap{white-space:nowrap;color:var(--ink-2);font-variant-numeric:tabular-num
 
   <section class="kpis" id="kpis" aria-label="핵심 지표"></section>
 
-  <section class="grid">
-    <div class="panel span-12" id="bnPanel">
+  <section class="grid fit">
+    <div class="panel span-12 fit-6" id="bnPanel">
       <div class="ph">
         <div><h3>담당자별 병목</h3><div class="sub" title="병목 점수 = 7일+ 미해결×2 + 3–7일 미해결 + 3일+ 미갱신 + 최근 7일 순유입(생성−종료, 0 이상). 고객 회신·보류(customer-question · on-hold) 이슈는 점수에서 뺍니다. 20점 이상 병목, 10점 이상 주의.">열린 이슈를 경과일로 쌓은 막대 · 병목 점수 높은 순 · 공동 담당은 각자에게 셈 · 행을 누르면 아래 표 필터 ⓘ</div></div>
         <div class="bn-legend"><span><i style="background:var(--seq1)"></i>3일 미만</span><span><i style="background:var(--seq3)"></i>3–7일</span><span><i style="background:var(--serious)"></i>7–14일</span><span><i style="background:var(--critical)"></i>14일+</span><span><i style="background:repeating-linear-gradient(45deg,var(--muted) 0 2px,transparent 2px 5px)"></i>고객·보류 대기</span></div>
       </div>
-      <div id="bnSummary" class="bn-sum"></div>
-      <div id="bnChart"></div>
+      <div class="pbody"><div id="bnSummary" class="bn-sum"></div>
+      <div id="bnChart"></div></div>
     </div>
 
-    <div class="panel span-12" id="rbPanel">
+    <div class="panel span-12 fit-6" id="rbPanel">
       <div class="ph">
         <div><h3>지금 누구 차례인가 · 역할별 병목</h3><div class="sub" id="rbSub" title="차례 판정 순서: ① on-hold 라벨 → 보류 ② customer-question(회신 전) 또는 PM이 올린 question → 발주처 ③ 마지막 댓글(댓글이 없으면 본문)에서 @로 지목된 사람 ④ 제목이 결정·확인·승인 요청이고 PM 결정 댓글이 없으며 마지막 댓글도 PM이 아니면 PM ⑤ 그 밖에는 담당자. 대기일은 마지막 댓글(없으면 생성) 이후 경과일.">열린 이슈마다 다음 행동을 해야 할 사람(공)을 정해, 기다린 날수로 쌓음 · 오른쪽은 그 사람이 맡은 역할별 열린 이슈 수 · 행을 누르면 아래 표 필터 ⓘ</div></div>
         <div class="bn-legend"><span><i style="background:var(--seq1)"></i>1일 미만</span><span><i style="background:var(--seq3)"></i>1–3일</span><span><i style="background:var(--serious)"></i>3–7일</span><span><i style="background:var(--critical)"></i>7일+ 대기</span></div>
       </div>
-      <div id="rbSummary" class="bn-sum"></div>
-      <div id="rbChart"></div>
+      <div class="pbody"><div id="rbSummary" class="bn-sum"></div>
+      <div id="rbChart"></div></div>
     </div>
 
-    <div class="panel span-8">
-      <div class="ph">
-        <div><h3>일별 생성·종료</h3><div class="sub">KST 기준 일자</div></div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-          <div class="legend"><span><i style="background:var(--s1)"></i>생성</span><span><i style="background:var(--s2)"></i>종료</span></div>
-          <div class="seg" id="rangeSeg"><button data-d="14">14일</button><button data-d="30" class="on">30일</button><button data-d="90">90일</button></div>
-        </div>
-      </div>
-      <div class="chart" id="trendChart"></div>
-      <details class="tbl"><summary>데이터 표 보기</summary><div id="trendTable"></div></details>
-    </div>
-    <div class="panel span-4">
-      <div class="ph"><div><h3>미해결 건수 추이</h3><div class="sub">일자 마감 시점 열린 이슈 수(재개 이력 미반영 근사치)</div></div></div>
-      <div class="chart" id="backlogChart"></div>
-    </div>
-
-    <div class="panel span-6">
-      <div class="ph"><div><h3>미해결 경과일 분포</h3><div class="sub">생성 후 경과 · 막대를 누르면 표 필터</div></div></div>
-      <div id="ageChart"></div>
-    </div>
-    <div class="panel span-6">
-      <div class="ph"><div><h3>라벨별 미해결</h3><div class="sub">상위 10개 · 누르면 표 필터</div></div></div>
-      <div id="labelChart"></div>
-    </div>
-
-    <div class="panel span-8">
+    <div class="panel span-8 fit-7" id="listPanel">
       <div class="ph"><div><h3>이슈 목록</h3><div class="sub">최근 갱신분은 파란 띠로 표시(15분 유지)</div></div></div>
       <div class="filters">
         <details class="filter" name="issue-filter" data-filter="state"><summary class="btn">상태</summary><div class="choices" role="group" aria-label="상태"></div></details>
@@ -418,12 +425,26 @@ td.nowrap{white-space:nowrap;color:var(--ink-2);font-variant-numeric:tabular-num
       </div>
       <div class="more"><button class="btn" id="moreBtn" hidden>더 보기</button></div>
     </div>
-    <div class="panel span-4">
-      <div class="ph"><div><h3>활동 로그</h3><div class="sub">생성·종료·라벨·담당·댓글</div></div></div>
-      <div class="feed" id="feed"></div>
-      <div class="panel" style="padding:0;border:0;margin-top:14px">
-        <div class="ph"><div><h3>마일스톤 진행</h3><div class="sub">불러온 이슈 기준 종료 비율</div></div></div>
-        <div class="ms" id="msChart"></div>
+    <div class="panel span-4 fit-5" id="tabPanel">
+      <div class="ph">
+        <div><h3 id="tabTitle">추이</h3><div class="sub" id="tabSub">일별 생성·종료 · 미해결 건수 추이(KST)</div></div>
+        <div class="seg" id="tabSeg" role="tablist"><button data-t="trend" class="on">추이</button><button data-t="age">경과일</button><button data-t="label">라벨</button><button data-t="feed">활동</button><button data-t="ms">마일스톤</button></div>
+      </div>
+      <div class="pbody">
+        <div class="tabc" data-t="trend">
+          <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:4px">
+            <div class="legend"><span><i style="background:var(--s1)"></i>생성</span><span><i style="background:var(--s2)"></i>종료</span></div>
+            <div class="seg" id="rangeSeg"><button data-d="14">14일</button><button data-d="30" class="on">30일</button><button data-d="90">90일</button></div>
+          </div>
+          <div class="chart" id="trendChart"></div>
+          <details class="tbl"><summary>데이터 표 보기</summary><div id="trendTable"></div></details>
+          <div class="sub" style="margin:12px 0 4px">미해결 건수 추이 — 일자 마감 시점 열린 이슈 수(재개 이력 미반영 근사치)</div>
+          <div class="chart" id="backlogChart"></div>
+        </div>
+        <div class="tabc" data-t="age" hidden><div class="sub">생성 후 경과 · 막대를 누르면 표 필터</div><div id="ageChart"></div></div>
+        <div class="tabc" data-t="label" hidden><div class="sub">상위 10개 · 누르면 표 필터</div><div id="labelChart"></div></div>
+        <div class="tabc" data-t="feed" hidden><div class="sub">생성·종료·라벨·담당·댓글</div><div class="feed" id="feed"></div></div>
+        <div class="tabc" data-t="ms" hidden><div class="sub">불러온 이슈 기준 종료 비율</div><div class="ms" id="msChart"></div></div>
       </div>
     </div>
   </section>
@@ -1265,6 +1286,12 @@ $('#themeBtn').onclick=()=>{
   r.dataset.theme = cur==='dark'?'light':'dark'; lsSet('ghmon.theme',r.dataset.theme); if(S.initialized) render();
 };
 (()=>{ const t=lsGet('ghmon.theme',null); if(t) document.documentElement.dataset.theme=t; })();
+$('#tabSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const t=b.dataset.t;
+  document.querySelectorAll('#tabSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('#tabPanel .tabc').forEach(x=>x.hidden=x.dataset.t!==t);
+  const meta={trend:['추이','일별 생성·종료 · 미해결 건수 추이(KST)'],age:['미해결 경과일 분포','생성 후 경과일'],label:['라벨별 미해결','열린 이슈 기준'],feed:['활동 로그','최근 활동'],ms:['마일스톤 진행','종료 비율']}[t];
+  $('#tabTitle').textContent=meta[0]; $('#tabSub').textContent=meta[1];
+  if(t==='trend' && S.initialized){ renderTrend(); renderBacklog(); } };
 $('#rangeSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; S.range=+b.dataset.d; document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.toggle('on',x===b)); renderTrend(); renderBacklog(); };
 const setF=(k,v)=>{ S.f[k]=v; S.shown=100; renderFilterOptions(); renderTable(); renderLabels(); renderBottleneck(); renderRoles(); };
 function toggleFilter(key,value){
