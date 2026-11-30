@@ -155,6 +155,28 @@ details.tbl th:first-child,details.tbl td:first-child{text-align:left}
 .hrow .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2)}
 .empty{color:var(--muted);font-size:12.5px;padding:18px 0;text-align:center}
 
+/* bottleneck */
+.bn-sum{font-size:12.5px;color:var(--ink-2);margin:2px 0 10px;line-height:1.6}
+.bn-sum b{color:var(--ink)}
+.bn-head,.bn-row{display:grid;grid-template-columns:minmax(110px,170px) minmax(160px,1fr) repeat(5,70px) 66px;gap:8px;align-items:center}
+.bn-head{font-size:11.5px;color:var(--muted);padding:0 4px 6px;border-bottom:1px solid var(--grid)}
+.bn-head span{text-align:right}.bn-head span:first-child,.bn-head span:nth-child(2){text-align:left}
+.bn-row{font-size:12.5px;padding:5px 4px;border-radius:6px;cursor:pointer;border-bottom:1px solid var(--grid)}
+.bn-row:hover{background:var(--surface-2)}
+.bn-row.on{background:var(--hl)}
+.bn-row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.bn-row .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.bn-row .num b{color:var(--ink);font-weight:600}
+.bn-track{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--grid)}
+.bn-track i{display:block;height:100%;min-width:2px;border-right:1px solid var(--surface)}
+.bn-track i:last-child{border-right:0}
+.bn-tag{justify-self:end;font-size:11px;padding:1px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+.bn-legend{display:flex;gap:12px;font-size:12px;color:var(--ink-2);flex-wrap:wrap}
+.bn-legend span{display:flex;align-items:center;gap:5px}
+.bn-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+@media (max-width:900px){.bn-head,.bn-row{grid-template-columns:minmax(90px,130px) 1fr 48px 44px 60px 52px}
+  .bn-head span:nth-child(n+6):not(:last-child),.bn-row>.num:nth-child(n+6){display:none}}
+
 /* columns (age) */
 .cols{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:16px}
 .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer;border-radius:6px}
@@ -304,9 +326,17 @@ td.nowrap{white-space:nowrap;color:var(--ink-2);font-variant-numeric:tabular-num
   </section>
 
   <section class="kpis" id="kpis" aria-label="핵심 지표"></section>
-  <section class="kpis" id="qualityKpis" aria-label="테스트별 미해결 및 접수 유형별 건수"></section>
 
   <section class="grid">
+    <div class="panel span-12" id="bnPanel">
+      <div class="ph">
+        <div><h3>담당자별 병목</h3><div class="sub" title="병목 점수 = 7일+ 미해결×2 + 3–7일 미해결 + 3일+ 미갱신 + 최근 7일 순유입(생성−종료, 0 이상). 고객 회신·보류(customer-question · on-hold) 이슈는 점수에서 뺍니다. 20점 이상 병목, 10점 이상 주의.">열린 이슈를 경과일로 쌓은 막대 · 병목 점수 높은 순 · 공동 담당은 각자에게 셈 · 행을 누르면 아래 표 필터 ⓘ</div></div>
+        <div class="bn-legend"><span><i style="background:var(--seq1)"></i>3일 미만</span><span><i style="background:var(--seq3)"></i>3–7일</span><span><i style="background:var(--serious)"></i>7–14일</span><span><i style="background:var(--critical)"></i>14일+</span><span><i style="background:repeating-linear-gradient(45deg,var(--muted) 0 2px,transparent 2px 5px)"></i>고객·보류 대기</span></div>
+      </div>
+      <div id="bnSummary" class="bn-sum"></div>
+      <div id="bnChart"></div>
+    </div>
+
     <div class="panel span-8">
       <div class="ph">
         <div><h3>일별 생성·종료</h3><div class="sub">KST 기준 일자</div></div>
@@ -323,17 +353,13 @@ td.nowrap{white-space:nowrap;color:var(--ink-2);font-variant-numeric:tabular-num
       <div class="chart" id="backlogChart"></div>
     </div>
 
-    <div class="panel span-4">
+    <div class="panel span-6">
       <div class="ph"><div><h3>미해결 경과일 분포</h3><div class="sub">생성 후 경과 · 막대를 누르면 표 필터</div></div></div>
       <div id="ageChart"></div>
     </div>
-    <div class="panel span-4">
+    <div class="panel span-6">
       <div class="ph"><div><h3>라벨별 미해결</h3><div class="sub">상위 10개 · 누르면 표 필터</div></div></div>
       <div id="labelChart"></div>
-    </div>
-    <div class="panel span-4">
-      <div class="ph"><div><h3>담당자별 미해결</h3><div class="sub">상위 10명 · 누르면 표 필터</div></div></div>
-      <div id="assigneeChart"></div>
     </div>
 
     <div class="panel span-8">
@@ -711,7 +737,7 @@ function daysBack(n){
 
 /* ================= 렌더 ================= */
 function render(){
-  renderHeader(); renderKpis(); renderTrend(); renderBacklog(); renderAge(); renderLabels(); renderAssignees(); renderMilestones();
+  renderHeader(); renderKpis(); renderBottleneck(); renderTrend(); renderBacklog(); renderAge(); renderLabels(); renderMilestones();
   renderFilterOptions(); renderTable(); renderFeed(); renderFoot();
 }
 function renderHeader(){
@@ -749,27 +775,73 @@ function renderKpis(){
   const lead=all.filter(i=>i.closed_at && now-new Date(i.closed_at)<30*DAY).map(i=>(new Date(i.closed_at)-new Date(i.created_at))/DAY);
   const med=median(lead);
   const delta=(a,b)=>{ const d=a-b; return d===0?'직전 7일과 같음':`직전 7일 ${b}건 대비 ${d>0?'+':''}${d}`; };
+  const bugAll=all.filter(i=>i.labels.some(l=>l.name==='결함')), bugOpen=bugAll.filter(i=>i.state==='open');
+  const bugOld=bugOpen.filter(i=>ageDays(i)>=7).length, net=created7-closed7;
   $('#kpis').innerHTML=[
-    kpiTile({k:'미해결',v:open.length.toLocaleString(),unit:'건',s:`전체 ${all.length.toLocaleString()}건 중`,onclick:'open'}),
-    kpiTile({k:'오늘 신규 (KST)',v:createdToday,unit:'건',s:`최근 7일 ${created7}건 · ${delta(created7,createdPrev7)}`,onclick:'today'}),
-    kpiTile({k:'최근 7일 종료',v:closed7,unit:'건',s:delta(closed7,closedPrev7),onclick:'closed7'}),
-    kpiTile({k:'미배정 미해결',v:unassigned,unit:'건',s:open.length?`미해결의 ${Math.round(100*unassigned/open.length)}%`:'—',onclick:'unassigned',
-      status: unassigned? {c:'warning',icon:'▲',t:'확인'}:null}),
-    kpiTile({k:'7일+ 미갱신',v:stale,unit:'건',s:'열린 이슈 중 7일 넘게 변경 없음',onclick:'stale',
-      status: stale? {c:'serious',icon:'!',t:'정체'}:{c:'good',icon:'✓',t:'양호'}}),
+    kpiTile({k:'미해결',v:open.length.toLocaleString(),unit:'건',s:`전체 ${all.length.toLocaleString()}건 중 · 미배정 ${unassigned}건`,onclick:'open',
+      status: unassigned? {c:'warning',icon:'▲',t:'미배정'}:null}),
+    kpiTile({k:'최근 7일 종료',v:closed7,unit:'건',s:`같은 기간 생성 ${created7}건 · 미해결 ${net>0?`${net}건 늘어남`:net<0?`${-net}건 줄어듦`:'변동 없음'}`,onclick:'closed7',
+      status: net>0? {c:'serious',icon:'▲',t:'누적'}:{c:'good',icon:'✓',t:'감소'}}),
+    kpiTile({k:'결함 미해결',v:bugOpen.length,unit:'건',s:`전체 ${bugAll.length}건 중 · 7일+ ${bugOld}건`,onclick:'bugs',title:'결함 라벨 · 열린 이슈',
+      status: bugOld? {c:'serious',icon:'!',t:'지연'}:null}),
     kpiTile({k:'처리 시간 중앙값',v:med==null?'—':(med<1?(med*24).toFixed(1):med.toFixed(1)),unit:med==null?'':(med<1?'시간':'일'),s:`최근 30일 종료 ${lead.length}건 기준`,
       title:'생성 → 종료까지 걸린 시간의 중앙값'})
   ].join('');
-  $('#qualityKpis').innerHTML=qualityMetrics.map(metric=>{
-    const labeled=all.filter(issue=>issue.labels.some(label=>label.name===metric.label));
-    const unresolved=labeled.filter(issue=>issue.state==='open').length;
-    return kpiTile({
-      k:metric.name, v:unresolved.toLocaleString(), unit:'건',
-      s:`전체 ${labeled.length}건 중`,
-      title:`${metric.label} 라벨 · 열린 이슈`,
-      onclick:metric.key
-    });
-  }).join('');
+}
+
+/* ---- 담당자별 병목 ---- */
+const EXT_LABELS=['customer-question','on-hold'];
+const BN_BINS=[{t:'3일 미만',lo:0,hi:3,c:'--seq1'},{t:'3–7일',lo:3,hi:7,c:'--seq3'},{t:'7–14일',lo:7,hi:14,c:'--serious'},{t:'14일+',lo:14,hi:1e9,c:'--critical'}];
+function renderBottleneck(){
+  const host=$('#bnChart'), sum=$('#bnSummary'); if(!host) return;
+  const now=Date.now(), all=[...S.issues.values()];
+  const people=new Map();
+  const get=k=>{ if(!people.has(k)) people.set(k,{key:k,name:k==='__none'?'(미배정)':k,open:[],in7:0,out7:0}); return people.get(k); };
+  for(const i of all){
+    const ks=i.assignees.length?i.assignees:['__none'];
+    for(const k of ks){
+      const p=get(k);
+      if(i.state==='open') p.open.push(i);
+      if(now-new Date(i.created_at)<7*DAY) p.in7++;
+      if(i.closed_at && now-new Date(i.closed_at)<7*DAY) p.out7++;
+    }
+  }
+  const rows=[...people.values()].filter(p=>p.open.length).map(p=>{
+    const ext=p.open.filter(i=>i.labels.some(l=>EXT_LABELS.includes(l.name)));
+    const own=p.open.filter(i=>!ext.includes(i));
+    const bins=BN_BINS.map(b=>({...b,own:own.filter(i=>{const a=ageDays(i);return a>=b.lo&&a<b.hi;}).length,ext:ext.filter(i=>{const a=ageDays(i);return a>=b.lo&&a<b.hi;}).length}));
+    const old7=own.filter(i=>ageDays(i)>=7).length, mid=own.filter(i=>{const a=ageDays(i);return a>=3&&a<7;}).length;
+    const stale3=own.filter(i=>now-new Date(i.updated_at)>3*DAY).length;
+    const net=Math.max(0,p.in7-p.out7);
+    const score=old7*2+mid+stale3+net;
+    const ages=p.open.map(ageDays);
+    return {...p,ext:ext.length,own:own.length,bins,old7,stale3,net,score,med:median(ages)};
+  }).sort((a,b)=>b.score-a.score||b.open.length-a.open.length);
+  if(!rows.length){ host.innerHTML='<div class="empty">열린 이슈가 없습니다</div>'; sum.innerHTML=''; return; }
+  const max=Math.max(...rows.map(r=>r.open.length));
+  const tag=r=> r.score>=20? ['병목','--critical'] : r.score>=10? ['주의','--warning'] : ['원활','--good'];
+  const top=rows.filter(r=>r.score>=20);
+  const extTotal=new Set(openIssues().filter(i=>i.labels.some(l=>EXT_LABELS.includes(l.name))).map(i=>i.number)).size;
+  sum.innerHTML=(top.length? `병목: `+top.slice(0,3).map(r=>`<b>${esc(r.name)}</b>(점수 ${r.score} · 7일+ ${r.old7}건 · 3일+ 미갱신 ${r.stale3}건)`).join(', ')
+      : '병목 기준(20점)을 넘는 담당자가 없습니다.')
+    + ` · 고객 회신·보류 대기 <b>${extTotal}건</b>은 담당자가 바로 줄일 수 없어 점수에서 뺐습니다.`;
+  host.innerHTML=`<div class="bn-head"><span>담당자</span><span>경과일별 미해결</span><span>미해결</span><span>7일+</span><span>3일+ 미갱신</span><span>7일 생성→종료</span><span>중앙 경과</span><span>판정</span></div>`+
+    rows.map(r=>{ const [tt,tc]=tag(r);
+      const segs=r.bins.flatMap(b=>[
+        b.own?`<i style="width:${(b.own/max*100).toFixed(2)}%;background:var(${b.c})" data-tip="${esc(r.name)} · ${b.t} ${b.own}건"></i>`:'',
+        b.ext?`<i style="width:${(b.ext/max*100).toFixed(2)}%;background:repeating-linear-gradient(45deg,var(${b.c}) 0 3px,color-mix(in srgb,var(${b.c}) 35%,transparent) 3px 6px)" data-tip="${esc(r.name)} · ${b.t} 고객·보류 대기 ${b.ext}건"></i>`:''
+      ]).join('');
+      return `<div class="bn-row${S.f.assignee.includes(r.key)?' on':''}" data-fk="assignee" data-fv="${esc(r.key)}" tabindex="0" role="button"
+        data-tip="${esc(r.name)} · 병목 점수 ${r.score} (7일+ ${r.old7}×2 + 3–7일 ${r.bins[1].own} + 3일+ 미갱신 ${r.stale3} + 순유입 ${r.net}) · 고객·보류 대기 ${r.ext}건 제외">
+        <div class="n">${esc(r.name)}</div>
+        <div class="bn-track" style="background:transparent">${segs}</div>
+        <div class="num"><b>${r.open.length}</b></div>
+        <div class="num" style="${r.old7?'color:var(--critical);font-weight:600':''}">${r.old7}</div>
+        <div class="num">${r.stale3}</div>
+        <div class="num">${r.in7}→${r.out7}</div>
+        <div class="num">${r.med==null?'—':r.med.toFixed(1)+'일'}</div>
+        <span class="bn-tag" style="background:color-mix(in srgb,var(${tc}) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(${tc}) 55%,transparent)">${tt}</span>
+      </div>`; }).join('');
 }
 
 /* ---- 툴팁 ---- */
@@ -1065,7 +1137,7 @@ $('#themeBtn').onclick=()=>{
 };
 (()=>{ const t=lsGet('ghmon.theme',null); if(t) document.documentElement.dataset.theme=t; })();
 $('#rangeSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; S.range=+b.dataset.d; document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.toggle('on',x===b)); renderTrend(); renderBacklog(); };
-const setF=(k,v)=>{ S.f[k]=v; S.shown=100; renderFilterOptions(); renderTable(); renderLabels(); renderAssignees(); };
+const setF=(k,v)=>{ S.f[k]=v; S.shown=100; renderFilterOptions(); renderTable(); renderLabels(); renderBottleneck(); };
 function toggleFilter(key,value){
   const selected=S.f[key];
   let next=selected.includes(value)?selected.filter(v=>v!==value):[...selected,value];
