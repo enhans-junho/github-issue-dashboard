@@ -777,7 +777,7 @@ function ballFor(i){
   const L=i.labels.map(l=>l.name), th=S.threads.get(i.number), pm=pmLogin();
   if(L.includes('on-hold')) return {who:['__hold'],why:'on-hold 라벨'};
   if(L.includes('customer-question') && !L.includes('customer-answered')) return {who:['__customer'],why:'고객 회신 대기(customer-question)'};
-  if(pm && i.user===pm && L.includes('question') && !L.includes('customer-answered') && !(th&&th.m&&th.m.length)) return {who:['__customer'],why:'PM이 올린 고객 확인 질문(question)'};
+  if(pm && i.user===pm && L.includes('question') && !(th&&th.m&&th.m.length)) return {who:['__customer'],why:'PM이 올린 고객 확인 질문(question)'};
   const m=((th?th.m:i.bm)||[]).filter(x=>_known.has(x));
   if(m.length) return {who:m,why:`마지막 ${th&&th.n?'댓글':'본문'}(${th?th.by:i.user})에서 @지목`};
   if(pm && i.user!==pm && DECISION_RE.test(i.title) && !(th&&th.d) && !(th&&th.by===pm)) return {who:[pm],why:'결정·확인 요청 · PM 결정 댓글 없음'};
