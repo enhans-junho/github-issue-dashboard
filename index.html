@@ -478,7 +478,7 @@ td.nowrap{white-space:nowrap;color:var(--ink-2);font-variant-numeric:tabular-num
 
     <div class="panel span-12 fit-6" id="rbPanel">
       <div class="ph">
-        <div><h3>지금 누구 차례인가 · 역할별 병목</h3><div class="sub" id="rbSub" title="차례 판정 순서: ① on-hold 라벨 → 보류 ② customer-question(회신 전) 또는 PM이 올린 question → 발주처 ③ 마지막 댓글(댓글이 없으면 본문)에서 @로 지목된 사람 ④ 제목이 결정·확인·승인 요청이고 PM 결정 댓글이 없으며 마지막 댓글도 PM이 아니면 PM ⑤ 그 밖에는 담당자. 대기일은 마지막 댓글(없으면 생성) 이후 경과일.">열린 이슈마다 다음 행동을 해야 할 사람(공)을 정해, 기다린 날수로 쌓음 · 오른쪽은 그 사람이 맡은 역할별 열린 이슈 수 · 행을 누르면 아래 표 필터 ⓘ</div></div>
+        <div><h3>지금 누구 차례인가 · 역할별 병목</h3><div class="sub" id="rbSub" title="차례 판정 순서: ① on-hold 라벨 → 보류 ①-2 마지막 댓글이 PMS 포털 고객 답변이면 → PM ② customer-question(회신 전) 또는 PM이 올린 question → 발주처 ③ 마지막 댓글(댓글이 없으면 본문)에서 @로 지목된 사람 ④ 제목이 결정·확인·승인 요청이고 PM 결정 댓글이 없으며 마지막 댓글도 PM이 아니면 PM ⑤ 그 밖에는 담당자. 대기일은 마지막 댓글(없으면 생성) 이후 경과일.">열린 이슈마다 다음 행동을 해야 할 사람(공)을 정해, 기다린 날수로 쌓음 · 오른쪽은 그 사람이 맡은 역할별 열린 이슈 수 · 행을 누르면 아래 표 필터 ⓘ</div></div>
         <div class="bn-legend"><span><i style="background:var(--seq1)"></i>1일 미만</span><span><i style="background:var(--seq3)"></i>1–3일</span><span><i style="background:var(--serious)"></i>3–7일</span><span><i style="background:var(--critical)"></i>7일+ 대기</span></div>
       </div>
       <div class="pbody"><div id="rbSummary" class="bn-sum"></div>
@@ -738,6 +738,8 @@ async function syncEvents(){
 const BALL_PM = {'enhans-main-org/agentos-fde-ksqa-platform':'enhans-junho'};
 const pmLogin = () => BALL_PM[repoKey().toLowerCase()]||null;
 const DECISION_RE = /결정\s*요청|결정\s*필요|확인\s*요청|승인\s*요청/;
+/* PMS 포털 동기화가 고객 답변을 옮겨 적은 댓글(PM 계정으로 올라옴). 첫 줄 답변자가 @enhans.ai 면 내부 정리라 제외 */
+const CUSTOMER_REPLY_RE = /^\s*\*\*\[고객 답변 · PMS 포털\]\*\*/;
 function mentionsIn(text,by){
   const t=String(text||'').replace(/```[\s\S]*?```/g,' ').replace(/`[^`\n]*`/g,' ').split('\n').filter(l=>!/^\s*>/.test(l)).join('\n');
   return [...new Set([...t.matchAll(/(^|[^\w@.\/])@([A-Za-z0-9][A-Za-z0-9-]{0,38})/g)].map(x=>x[2]))].filter(x=>x!==by).slice(0,8);
@@ -747,7 +749,7 @@ async function syncThreads(){
   const open=openIssues();
   const openSet=new Set(open.map(i=>i.number));
   for(const k of [...S.threads.keys()]) if(!openSet.has(k)) S.threads.delete(k);
-  const todo=open.filter(i=>S.threads.get(i.number)?.u!==i.updated_at);
+  const todo=open.filter(i=>{const t=S.threads.get(i.number); return !t || t.u!==i.updated_at || !('ca' in t);});
   let done=0;
   const work=async i=>{
     try{
@@ -759,7 +761,8 @@ async function syncThreads(){
         by:last?last.user.login:i.user, t:last?last.created_at:i.created_at,
         m:last?mentionsIn(last.body,last.user.login):(i.bm||[]),
         p:[...new Set(cs.map(c=>c.user.login))],
-        d:!!pm && cs.some(c=>c.user.login===pm && /PM\s*결정/.test(c.body||''))});
+        d:!!pm && cs.some(c=>c.user.login===pm && /PM\s*결정/.test(c.body||'')),
+        ca:!!last && CUSTOMER_REPLY_RE.test(last.body||'') && !/@enhans\.ai\)/.test(String(last.body||'').split('\n')[0])});
     }catch(e){ if(e.kind==='rate'||e.kind==='auth') throw e; }
     done++; if(todo.length>5) setStatus('sync',`댓글 흐름 읽는 중… ${done}/${todo.length}`);
   };
@@ -776,6 +779,7 @@ function ballFor(i){
   if(!_known || Date.now()-_knownAt>2000){ _known=knownPeople(); _knownAt=Date.now(); }
   const L=i.labels.map(l=>l.name), th=S.threads.get(i.number), pm=pmLogin();
   if(L.includes('on-hold')) return {who:['__hold'],why:'on-hold 라벨'};
+  if(pm && th && th.ca) return {who:[pm],why:'고객 답변 도착(PMS 포털) · PM 확인 대기'};
   if(L.includes('customer-question') && !L.includes('customer-answered')) return {who:['__customer'],why:'고객 회신 대기(customer-question)'};
   if(pm && i.user===pm && L.includes('question') && !(th&&th.m&&th.m.length)) return {who:['__customer'],why:'PM이 올린 고객 확인 질문(question)'};
   const m=((th?th.m:i.bm)||[]).filter(x=>_known.has(x));
