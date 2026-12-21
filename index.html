@@ -478,7 +478,7 @@ td.nowrap{white-space:nowrap;color:var(--ink-2);font-variant-numeric:tabular-num
 
     <div class="panel span-12 fit-6" id="rbPanel">
       <div class="ph">
-        <div><h3>지금 누구 차례인가 · 역할별 병목</h3><div class="sub" id="rbSub" title="차례 판정 순서: ① on-hold 라벨 → 보류 ①-2 마지막 댓글이 PMS 포털 고객 답변이면 → PM ② customer-question(회신 전) 또는 PM이 올린 question → 발주처 ③ 마지막 댓글(댓글이 없으면 본문)에서 @로 지목된 사람 ④ 제목이 결정·확인·승인 요청이고 PM 결정 댓글이 없으며 마지막 댓글도 PM이 아니면 PM ⑤ 그 밖에는 담당자. 대기일은 마지막 댓글(없으면 생성) 이후 경과일.">열린 이슈마다 다음 행동을 해야 할 사람(공)을 정해, 기다린 날수로 쌓음 · 오른쪽은 그 사람이 맡은 역할별 열린 이슈 수 · 행을 누르면 아래 표 필터 ⓘ</div></div>
+        <div><h3>지금 누구 차례인가 · 역할별 병목</h3><div class="sub" id="rbSub" title="차례 판정 순서: ① on-hold 라벨 → 보류 ①-2 마지막 댓글이 PMS 포털 고객 답변이면 → PM ② customer-question(회신 전) 또는 PM이 올린 question → 발주처 ③ 마지막 댓글(댓글이 없으면 본문)에서 @로 지목된 사람 ④ 제목이 결정·확인·승인 요청이고 PM 결정·승인·확인 댓글이 없으며 마지막 댓글도 PM이 아니면 PM ⑤ 그 밖에는 담당자. 대기일은 마지막 댓글(없으면 생성) 이후 경과일.">열린 이슈마다 다음 행동을 해야 할 사람(공)을 정해, 기다린 날수로 쌓음 · 오른쪽은 그 사람이 맡은 역할별 열린 이슈 수 · 행을 누르면 아래 표 필터 ⓘ</div></div>
         <div class="bn-legend"><span><i style="background:var(--seq1)"></i>1일 미만</span><span><i style="background:var(--seq3)"></i>1–3일</span><span><i style="background:var(--serious)"></i>3–7일</span><span><i style="background:var(--critical)"></i>7일+ 대기</span></div>
       </div>
       <div class="pbody"><div id="rbSummary" class="bn-sum"></div>
@@ -749,7 +749,7 @@ async function syncThreads(){
   const open=openIssues();
   const openSet=new Set(open.map(i=>i.number));
   for(const k of [...S.threads.keys()]) if(!openSet.has(k)) S.threads.delete(k);
-  const todo=open.filter(i=>{const t=S.threads.get(i.number); return !t || t.u!==i.updated_at || !('ca' in t);});
+  const todo=open.filter(i=>{const t=S.threads.get(i.number); return !t || t.u!==i.updated_at || !('ca' in t) || t.v!==2;});
   let done=0;
   const work=async i=>{
     try{
@@ -761,8 +761,8 @@ async function syncThreads(){
         by:last?last.user.login:i.user, t:last?last.created_at:i.created_at,
         m:last?mentionsIn(last.body,last.user.login):(i.bm||[]),
         p:[...new Set(cs.map(c=>c.user.login))],
-        d:!!pm && cs.some(c=>c.user.login===pm && /PM\s*결정/.test(c.body||'')),
-        ca:!!last && CUSTOMER_REPLY_RE.test(last.body||'') && !/@enhans\.ai\)/.test(String(last.body||'').split('\n')[0])});
+        d:!!pm && cs.some(c=>c.user.login===pm && /PM\s*(결정|현업\s*승인|승인|확인|답)/.test(c.body||'')),
+        v:2, ca:!!last && CUSTOMER_REPLY_RE.test(last.body||'') && !/@enhans\.ai\)/.test(String(last.body||'').split('\n')[0])});
     }catch(e){ if(e.kind==='rate'||e.kind==='auth') throw e; }
     done++; if(todo.length>5) setStatus('sync',`댓글 흐름 읽는 중… ${done}/${todo.length}`);
   };
