@@ -478,7 +478,7 @@ td.nowrap{white-space:nowrap;color:var(--ink-2);font-variant-numeric:tabular-num
 
     <div class="panel span-12 fit-6" id="rbPanel">
       <div class="ph">
-        <div><h3>지금 누구 차례인가 · 역할별 병목</h3><div class="sub" id="rbSub" title="차례 판정 순서: ① on-hold 라벨 → 보류 ①-2 마지막 댓글이 PMS 포털 고객 답변이면 → PM ② customer-question(회신 전) 또는 PM이 올린 question → 발주처 ③ 마지막 댓글(댓글이 없으면 본문)에서 @로 지목된 사람 ④ 제목이 결정·확인·승인 요청이고 PM 결정·승인·확인 댓글이 없으며 마지막 댓글도 PM이 아니면 PM ⑤ 그 밖에는 담당자. 대기일은 마지막 댓글(없으면 생성) 이후 경과일.">열린 이슈마다 다음 행동을 해야 할 사람(공)을 정해, 기다린 날수로 쌓음 · 오른쪽은 그 사람이 맡은 역할별 열린 이슈 수 · 행을 누르면 아래 표 필터 ⓘ</div></div>
+        <div><h3>지금 누구 차례인가 · 역할별 병목</h3><div class="sub" id="rbSub" title="차례 판정 순서: ① on-hold 라벨 → 보류 ①-2 마지막 댓글이 PMS 포털 고객 답변이면 → PM ② customer-question(회신 전) 또는 PM이 올린 question → 발주처 ③ 마지막 댓글(댓글이 없으면 본문)에서 @로 지목된 사람 ④ 제목이 결정·확인·승인 요청이고 PM 결정·승인·확인 댓글이 없으며 마지막 댓글도 PM이 아니면 PM ⑤ 그 밖에는 담당자. 대기일은 마지막 댓글(없으면 생성) 이후 경과일.">열린 이슈마다 다음 행동을 해야 할 사람을 정해, 기다린 날수로 쌓음 · 오른쪽은 그 사람이 맡은 역할별 열린 이슈 수 · 행을 누르면 아래 표 필터 ⓘ</div></div>
         <div class="bn-legend"><span><i style="background:var(--seq1)"></i>1일 미만</span><span><i style="background:var(--seq3)"></i>1–3일</span><span><i style="background:var(--serious)"></i>3–7일</span><span><i style="background:var(--critical)"></i>7일+ 대기</span></div>
       </div>
       <div class="pbody"><div id="rbSummary" class="bn-sum"></div>
@@ -1068,7 +1068,7 @@ function renderRoles(){
   const heat=(v,k,tip)=>`<div class="heat" style="background:color-mix(in srgb,var(--s1) ${v?Math.round(8+50*v/cmax[k]):0}%,transparent)" data-tip="${esc(tip)}">${v||'·'}</div>`;
   const top=rows.filter(r=>r.ball.length).slice(0,3);
   sum.innerHTML=(analysed<open.length?`<span style="color:var(--muted)">댓글 흐름 ${analysed}/${open.length}건 분석(나머지는 담당자 기준) · </span>`:'')+
-    '공이 가장 오래 머문 곳: '+top.map(r=>`<b>${esc(actorName(r.key))}</b>(차례 ${r.ball.length}건 · 대기 합계 ${r.sumW.toFixed(1)}일${r.maxB?` · 최장 #${r.maxB.i.number} ${r.maxB.wait.toFixed(1)}일`:''})`).join(', ');
+    '대기가 가장 많이 쌓인 곳: '+top.map(r=>`<b>${esc(actorName(r.key))}</b>(차례 ${r.ball.length}건 · 대기 합계 ${r.sumW.toFixed(1)}일${r.maxB?` · 최장 #${r.maxB.i.number} ${r.maxB.wait.toFixed(1)}일`:''})`).join(', ');
   host.innerHTML=`<div class="rb-head"><span>사람 · 주체</span><span>차례인 이슈(기다린 날수)</span><span>차례</span><span>대기 합계</span><span>최장 대기</span><span>등록</span><span>담당</span><span>협의</span><span>결정</span></div>`+
     rows.map(r=>{
       const segs=WAIT_BINS.map(b=>{ const xs=r.ball.filter(x=>x.wait>=b.lo&&x.wait<b.hi); if(!xs.length) return '';
